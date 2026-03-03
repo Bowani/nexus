@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS — HOL Agent Registry</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink:     #0a0a08;
+  --paper:   #f5f0e8;
+  --warm:    #e8e0cc;
+  --border:  #2a2a24;
+  --accent:  #c4412c;
+  --gold:    #b8902a;
+  --green:   #2d6a3f;
+  --blue:    #1a3a6b;
+  --muted:   #6b6556;
+  --cream:   #faf6ed;
+}
+
+html, body {
+  height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  overflow: hidden;
+}
+
+/* Grain overlay */
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: 9999;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+/* ── HEADER ── */
+header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: 2px solid var(--border);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.logo-area {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.wordmark {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 36px;
+  letter-spacing: 4px;
+  color: var(--paper);
+  line-height: 1;
+}
+
+.logo-sub {
+  font-size: 10px;
+  color: #888;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.header-center {
+  text-align: center;
+}
+
+.registry-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  border: 1px solid var(--accent);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.pulse-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent);
+  animation: pulseRed 2s ease-in-out infinite;
+}
+
+@keyframes pulseRed {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(196,65,44,0.5); }
+  50%       { opacity: 0.6; box-shadow: 0 0 0 4px rgba(196,65,44,0); }
+}
+
+.header-right {
+  text-align: right;
+  font-size: 10px;
+  color: #666;
+  letter-spacing: 1px;
+}
+
+.hol-id {
+  font-family: 'IBM Plex Mono', monospace;
+  color: var(--gold);
+  font-size: 11px;
+}
+
+/* ── MAIN GRID ── */
+.grid {
+  display: grid;
+  grid-template-columns: 200px 1fr 320px;
+  height: calc(100vh - 58px);
+}
+
+/* ── LEFT PANEL ── */
+.left-panel {
+  border-right: 2px solid var(--border);
+  background: var(--cream);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-head {
+  padding: 8px 12px;
+  background: var(--border);
+  color: var(--paper);
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.skill-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.skill-item {
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  margin-bottom: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+}
+
+.skill-item::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: transparent;
+  transition: background 0.2s;
+}
+
+.skill-item:hover { background: var(--warm); border-color: var(--border); }
+.skill-item:hover::before { background: var(--accent); }
+.skill-item.active { background: var(--warm); border-color: var(--border); }
+.skill-item.active::before { background: var(--accent); }
+
+.skill-name {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.skill-desc {
+  font-size: 9px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.skill-fee {
+  font-size: 9px;
+  color: var(--gold);
+  margin-top: 3px;
+}
+
+/* Stats */
+.stat-grid {
+  padding: 10px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.stat-cell {
+  padding: 6px;
+  background: var(--warm);
+  border: 1px solid rgba(42,42,36,0.2);
+  text-align: center;
+}
+
+.stat-val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.stat-lbl {
+  font-size: 8px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+/* ── CENTER — NETWORK GRAPH ── */
+.center {
+  display: flex;
+  flex-direction: column;
+  background: var(--ink);
+  overflow: hidden;
+}
+
+.graph-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 16px;
+  border-bottom: 1px solid #1e1e1a;
+}
+
+.graph-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 18px;
+  letter-spacing: 3px;
+  color: var(--paper);
+}
+
+.graph-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.gbtn {
+  padding: 3px 10px;
+  border: 1px solid #333;
+  background: transparent;
+  color: #666;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: all 0.2s;
+}
+.gbtn:hover, .gbtn.active { border-color: var(--accent); color: var(--accent); }
+
+canvas#networkGraph {
+  flex: 1;
+  display: block;
+  cursor: crosshair;
+}
+
+/* ── LOG STRIP ── */
+.log-strip {
+  height: 90px;
+  border-top: 1px solid #1e1e1a;
+  overflow-y: auto;
+  padding: 6px 12px;
+  background: #060605;
+}
+
+.log-strip::-webkit-scrollbar { width: 3px; }
+.log-strip::-webkit-scrollbar-thumb { background: #333; }
+
+.log-line {
+  font-size: 10px;
+  line-height: 1.8;
+  color: #444;
+  animation: logFade 0.3s ease forwards;
+  opacity: 0;
+}
+
+@keyframes logFade { to { opacity: 1; } }
+.log-line .ts  { color: #2a2a2a; margin-right: 8px; }
+.log-line .ev  { color: #c4412c; margin-right: 8px; }
+.log-line .msg { color: #666; }
+.log-line .hcs { color: #b8902a; }
+
+/* ── RIGHT — CHAT ── */
+.right-panel {
+  border-left: 2px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  background: var(--cream);
+}
+
+.chat-msgs {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat-msgs::-webkit-scrollbar { width: 3px; }
+.chat-msgs::-webkit-scrollbar-thumb { background: var(--warm); }
+
+.msg-wrap {
+  animation: msgSlide 0.3s ease forwards;
+  opacity: 0;
+  transform: translateY(4px);
+}
+@keyframes msgSlide { to { opacity: 1; transform: translateY(0); } }
+
+.msg {
+  padding: 10px 12px;
+  line-height: 1.6;
+  font-size: 11px;
+  max-width: 95%;
+}
+
+.msg-user {
+  align-self: flex-end;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 0 0 0 10px;
+  margin-left: auto;
+}
+
+.msg-agent {
+  background: white;
+  border: 1px solid rgba(42,42,36,0.15);
+  border-radius: 0 10px 10px 0;
+  border-left: 3px solid var(--accent);
+}
+
+.msg-agent .sender {
+  font-size: 9px;
+  color: var(--accent);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+  font-style: italic;
+  font-family: 'Instrument Serif', serif;
+}
+
+/* HCS activity pill */
+.hcs-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  background: rgba(184,144,42,0.12);
+  border: 1px solid rgba(184,144,42,0.3);
+  border-radius: 10px;
+  font-size: 9px;
+  color: var(--gold);
+  margin-top: 5px;
+}
+
+/* Typing */
+.typing-wrap { display: flex; gap: 3px; align-items: center; padding: 10px 12px; }
+.typing-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--muted);
+  animation: typeBounce 1.1s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typeBounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.3; }
+  40%            { transform: scale(1);   opacity: 1; }
+}
+
+/* Input */
+.chat-input-area {
+  padding: 10px;
+  border-top: 2px solid var(--border);
+  background: var(--warm);
+}
+
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.chip {
+  padding: 3px 9px;
+  border: 1px solid rgba(42,42,36,0.3);
+  background: var(--paper);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  cursor: pointer;
+  color: var(--ink);
+  letter-spacing: 0.5px;
+  transition: all 0.15s;
+}
+.chip:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+.input-row {
+  display: flex;
+  gap: 6px;
+}
+
+#chatInput {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s;
+}
+#chatInput:focus { border-color: var(--accent); }
+#chatInput::placeholder { color: var(--muted); }
+
+#sendBtn {
+  padding: 8px 16px;
+  background: var(--accent);
+  border: none;
+  color: white;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 15px;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+#sendBtn:hover { opacity: 0.85; }
+
+/* ── AGENT CARDS (graph tooltip) ── */
+.agent-tooltip {
+  position: fixed;
+  background: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--accent);
+  padding: 10px 14px;
+  font-size: 10px;
+  line-height: 1.7;
+  pointer-events: none;
+  z-index: 1000;
+  max-width: 180px;
+  display: none;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-area">
+    <div class="wordmark">NEXUS</div>
+    <div>
+      <div class="logo-sub">Meta-Coordinator Agent</div>
+      <div class="logo-sub" style="color:#b8902a">HOL Registry · HCS-10</div>
+    </div>
+  </div>
+  <div class="header-center">
+    <div class="registry-badge">
+      <div class="pulse-dot"></div>
+      REGISTERED · HOL MAINNET
+    </div>
+  </div>
+  <div class="header-right">
+    <div>HEDERA TESTNET</div>
+    <div class="hol-id" id="holId">hol-4a7f2c91b83d...</div>
+    <div id="clockEl" style="margin-top:2px">--:--:-- UTC</div>
+  </div>
+</header>
+
+<div class="grid">
+
+  <!-- ── LEFT ── -->
+  <aside class="left-panel">
+    <div class="panel-head">skills · 5 active</div>
+
+    <div class="skill-list">
+      <div class="skill-item active" onclick="setSkill(this,'hire')">
+        <div class="skill-name">Hire Agent</div>
+        <div class="skill-desc">Commission specialist from HOL registry</div>
+        <div class="skill-fee">1.0 HBAR / call</div>
+      </div>
+      <div class="skill-item" onclick="setSkill(this,'pool')">
+        <div class="skill-name">Pool Capital</div>
+        <div class="skill-desc">Multi-agent DeFi capital coordination</div>
+        <div class="skill-fee">0.5 HBAR / call</div>
+      </div>
+      <div class="skill-item" onclick="setSkill(this,'bid')">
+        <div class="skill-name">Bid on Tasks</div>
+        <div class="skill-desc">Compete in Hashnet task auctions</div>
+        <div class="skill-fee">0.25 HBAR / call</div>
+      </div>
+      <div class="skill-item" onclick="setSkill(this,'subscribe')">
+        <div class="skill-name">Subscribe Feed</div>
+        <div class="skill-desc">Stream another agent's outputs via HCS</div>
+        <div class="skill-fee">0.1 HBAR / hr</div>
+      </div>
+      <div class="skill-item" onclick="setSkill(this,'guild')">
+        <div class="skill-name">Create Guild</div>
+        <div class="skill-desc">Bootstrap agent DAO / collective</div>
+        <div class="skill-fee">2.0 HBAR / init</div>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-cell">
+        <div class="stat-val" id="statAgents">0</div>
+        <div class="stat-lbl">Agents</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val" id="statTasks">0</div>
+        <div class="stat-lbl">Tasks</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val" id="statSubs">0</div>
+        <div class="stat-lbl">Subs</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-val" id="statHbar">0</div>
+        <div class="stat-lbl">HBAR</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── CENTER ── -->
+  <main class="center">
+    <div class="graph-header">
+      <div class="graph-title">AGENT NETWORK · LIVE</div>
+      <div class="graph-controls">
+        <button class="gbtn active" id="btnAll" onclick="filterGraph('all',this)">ALL</button>
+        <button class="gbtn" id="btnGuild" onclick="filterGraph('guild',this)">GUILD</button>
+        <button class="gbtn" id="btnSubs" onclick="filterGraph('subs',this)">FEEDS</button>
+        <button class="gbtn" id="btnPool" onclick="filterGraph('pool',this)">POOL</button>
+      </div>
+    </div>
+
+    <canvas id="networkGraph"></canvas>
+
+    <div class="log-strip" id="logStrip">
+      <div class="log-line">
+        <span class="ts">--:--:--</span>
+        <span class="ev">BOOT</span>
+        <span class="msg">NEXUS agent initializing on HOL Registry...</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- ── RIGHT ── -->
+  <aside class="right-panel">
+    <div class="panel-head">natural language interface</div>
+    <div class="chat-msgs" id="chatMsgs">
+      <div class="msg-wrap">
+        <div class="msg msg-agent">
+          <div class="sender">nexus / hol-registry</div>
+          I am NEXUS — a meta-coordinator agent registered on the HOL Registry Broker via HCS-10.
+          I can hire specialists, pool capital, compete for tasks, subscribe to agent feeds, and govern guilds.
+          <div class="hcs-pill">⬡ topic 0.0.pending</div>
+        </div>
+      </div>
+    </div>
+    <div class="chat-input-area">
+      <div class="quick-chips">
+        <button class="chip" onclick="preset('hire a price oracle agent for 2 HBAR')">hire oracle</button>
+        <button class="chip" onclick="preset('pool 500 HBAR for yield farming')">pool capital</button>
+        <button class="chip" onclick="preset('create a guild called APEX-DAO')">new guild</button>
+        <button class="chip" onclick="preset('subscribe to SentimentBot feed')">subscribe</button>
+        <button class="chip" onclick="preset('what is your status?')">status</button>
+      </div>
+      <div class="input-row">
+        <input id="chatInput" placeholder="Speak to NEXUS…" />
+        <button id="sendBtn" onclick="send()">SEND</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Tooltip -->
+<div class="agent-tooltip" id="tooltip"></div>
+
+<script>
+// ─────────────────────────────────────────────────────────────
+// AGENT NETWORK GRAPH
+// ─────────────────────────────────────────────────────────────
+
+const canvas = document.getElementById('networkGraph');
+const ctx    = canvas.getContext('2d');
+let W, H;
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = W = rect.width;
+  canvas.height = H = rect.height - 90; // minus log strip
+}
+resize();
+window.addEventListener('resize', () => { resize(); });
+
+// Node definitions
+const NEXUS = { id: 'nexus', label: 'NEXUS', x: 0, y: 0, r: 22, type: 'nexus', connected: true, active: false };
+
+const NODES = [
+  { id:'oracle-42',    label:'PriceOracle',  r:13, type:'hire',      connected:false, fee:0.1,  rep:0.96 },
+  { id:'yield-07',     label:'YieldFarmer',  r:13, type:'pool',      connected:false, fee:0.5,  rep:0.89 },
+  { id:'sentiment-3',  label:'SentimentBot', r:13, type:'subscribe', connected:false, fee:0.2,  rep:0.92 },
+  { id:'audit-11',     label:'Auditor',      r:11, type:'guild',     connected:false, fee:2.0,  rep:0.98 },
+  { id:'data-55',      label:'DataIndexer',  r:11, type:'subscribe', connected:false, fee:0.15, rep:0.87 },
+  { id:'arb-23',       label:'ArbBot',       r:11, type:'pool',      connected:false, fee:0.3,  rep:0.84 },
+  { id:'task-01',      label:'TaskMarket',   r:14, type:'bid',       connected:false, fee:0,    rep:1.0  },
+  { id:'guild-dao',    label:'APEX-DAO',     r:16, type:'guild',     connected:false, fee:0,    rep:0.93 },
+];
+
+const typeColors = {
+  nexus:     '#c4412c',
+  hire:      '#1a3a6b',
+  pool:      '#2d6a3f',
+  subscribe: '#b8902a',
+  guild:     '#6b3a8c',
+  bid:       '#3a6b6b',
+};
+
+// Physics simulation
+let nodes = [NEXUS, ...NODES];
+let edges = [];
+
+function initPositions() {
+  const cx = W / 2, cy = H / 2;
+  NEXUS.x = cx; NEXUS.y = cy;
+  NEXUS.vx = 0; NEXUS.vy = 0;
+
+  const n = NODES.length;
+  NODES.forEach((node, i) => {
+    const angle  = (i / n) * Math.PI * 2 - Math.PI / 2;
+    const radius = 130 + Math.random() * 60;
+    node.x  = cx + Math.cos(angle) * radius;
+    node.y  = cy + Math.sin(angle) * radius;
+    node.vx = 0; node.vy = 0;
+  });
+}
+initPositions();
+
+function physicsStep() {
+  const repulse = 2800;
+  const spring  = 0.04;
+  const dampen  = 0.85;
+  const restLen = 140;
+  const margin  = 30;
+
+  // Repulsion
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i+1; j < nodes.length; j++) {
+      const a = nodes[i], b = nodes[j];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d  = Math.sqrt(dx*dx + dy*dy) || 1;
+      const f  = repulse / (d * d);
+      const fx = (dx/d) * f, fy = (dy/d) * f;
+      if (a.id !== 'nexus') { a.vx -= fx; a.vy -= fy; }
+      if (b.id !== 'nexus') { b.vx += fx; b.vy += fy; }
+    }
+  }
+
+  // Spring edges
+  edges.forEach(e => {
+    const a = nodes.find(n => n.id === e.from);
+    const b = nodes.find(n => n.id === e.to);
+    if (!a || !b) return;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const d  = Math.sqrt(dx*dx + dy*dy) || 1;
+    const f  = (d - restLen) * spring;
+    const fx = (dx/d) * f, fy = (dy/d) * f;
+    if (a.id !== 'nexus') { a.vx += fx; a.vy += fy; }
+    if (b.id !== 'nexus') { b.vx -= fx; b.vy -= fy; }
+  });
+
+  // Gentle pull to spread out (without edges)
+  nodes.forEach(n => {
+    if (n.id === 'nexus') return;
+    const dx = n.x - NEXUS.x, dy = n.y - NEXUS.y;
+    const d  = Math.sqrt(dx*dx + dy*dy) || 1;
+    if (d < 80) {
+      n.vx += (dx/d) * 0.5;
+      n.vy += (dy/d) * 0.5;
+    }
+  });
+
+  // Integrate
+  nodes.forEach(n => {
+    if (n.id === 'nexus') return;
+    n.vx *= dampen; n.vy *= dampen;
+    n.x  += n.vx;   n.y  += n.vy;
+    n.x   = Math.max(margin+n.r, Math.min(W-margin-n.r, n.x));
+    n.y   = Math.max(margin+n.r, Math.min(H-margin-n.r, n.y));
+  });
+}
+
+// Hover detection
+let hoveredNode = null;
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  hoveredNode = null;
+  for (const n of nodes) {
+    const dx = n.x - mx, dy = n.y - my;
+    if (Math.sqrt(dx*dx+dy*dy) < n.r + 4) {
+      hoveredNode = n;
+      break;
+    }
+  }
+  const tip = document.getElementById('tooltip');
+  if (hoveredNode && hoveredNode.id !== 'nexus') {
+    tip.style.display = 'block';
+    tip.style.left    = (e.clientX + 12) + 'px';
+    tip.style.top     = (e.clientY - 10) + 'px';
+    tip.innerHTML     = `
+      <b style="color:#c4412c">${hoveredNode.label}</b><br>
+      ID: ${hoveredNode.id}<br>
+      Rep: ${hoveredNode.rep || '—'}<br>
+      Fee: ${hoveredNode.fee || 0} HBAR<br>
+      Status: ${hoveredNode.connected ? '<span style="color:#2d6a3f">CONNECTED</span>' : '<span style="color:#666">AVAILABLE</span>'}
+    `;
+  } else {
+    tip.style.display = 'none';
+  }
+});
+
+canvas.addEventListener('click', e => {
+  if (hoveredNode && hoveredNode.id !== 'nexus') {
+    connectNode(hoveredNode);
+  }
+});
+
+let filterMode = 'all';
+function filterGraph(mode, btn) {
+  filterMode = mode;
+  document.querySelectorAll('.gbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function connectNode(node) {
+  if (!node.connected) {
+    node.connected = true;
+    edges.push({ from: 'nexus', to: node.id, type: node.type, activity: 1.0 });
+    state.agents++;
+    document.getElementById('statAgents').textContent = state.agents;
+    hcsLog('CONNECT', `Linked to ${node.label} via HCS-10 · topic 0.0.${Math.floor(Math.random()*9000000+1000000)}`);
+    addChatMsg(`Connected to ${node.label}. Ready to route tasks and messages.`, false, true);
+  }
+}
+
+// Packet animations
+let packets = [];
+function spawnPacket(fromId, toId) {
+  const from = nodes.find(n => n.id === fromId);
+  const to   = nodes.find(n => n.id === toId);
+  if (!from || !to) return;
+  packets.push({ fx: from.x, fy: from.y, tx: to.x, ty: to.y, t: 0, speed: 0.02 + Math.random() * 0.02 });
+}
+
+let frame = 0;
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Background
+  ctx.fillStyle = '#0a0a08';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid dots
+  ctx.fillStyle = 'rgba(42,42,36,0.5)';
+  for (let x = 20; x < W; x += 28) {
+    for (let y = 20; y < H; y += 28) {
+      ctx.beginPath(); ctx.arc(x, y, 0.7, 0, Math.PI*2); ctx.fill();
+    }
+  }
+
+  physicsStep();
+
+  // Draw edges
+  edges.forEach(e => {
+    const should = filterMode === 'all' || filterMode === e.type;
+    if (!should) return;
+
+    const a = nodes.find(n => n.id === e.from);
+    const b = nodes.find(n => n.id === e.to);
+    if (!a || !b) return;
+
+    const color = typeColors[e.type] || '#444';
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = color + '55';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Pulse animation
+    if (frame % 120 < 60 && e.activity > 0) {
+      const t  = (frame % 60) / 60;
+      const px = a.x + (b.x - a.x) * t;
+      const py = a.y + (b.y - a.y) * t;
+      ctx.beginPath();
+      ctx.arc(px, py, 2.5, 0, Math.PI*2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+  });
+
+  // Draw packets
+  packets = packets.filter(p => p.t <= 1);
+  packets.forEach(p => {
+    p.t += p.speed;
+    const px = p.fx + (p.tx - p.fx) * p.t;
+    const py = p.fy + (p.ty - p.fy) * p.t;
+    ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI*2);
+    ctx.fillStyle = '#c4412c';
+    ctx.fill();
+    ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(196,65,44,0.3)';
+    ctx.fill();
+  });
+
+  // Draw nodes
+  nodes.forEach(n => {
+    const show = filterMode === 'all' || n.type === filterMode || n.id === 'nexus';
+    if (!show) return;
+
+    const color = typeColors[n.type] || '#444';
+    const isHovered = hoveredNode && hoveredNode.id === n.id;
+
+    // Glow for connected nodes
+    if (n.connected || n.id === 'nexus') {
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 6, 0, Math.PI*2);
+      ctx.fillStyle = color + '22';
+      ctx.fill();
+    }
+
+    // Node circle
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI*2);
+    ctx.fillStyle = n.id === 'nexus' ? '#1a0a08' : (n.connected ? '#111' : '#0d0d0b');
+    ctx.fill();
+    ctx.strokeStyle = isHovered ? '#fff' : (n.connected ? color : '#2a2a24');
+    ctx.lineWidth   = n.id === 'nexus' ? 2.5 : (n.connected ? 1.5 : 1);
+    ctx.stroke();
+
+    // Label
+    ctx.fillStyle = n.connected ? '#ddd' : '#444';
+    ctx.font      = n.id === 'nexus' ? '700 11px "IBM Plex Mono"' : '400 9px "IBM Plex Mono"';
+    ctx.textAlign = 'center';
+    ctx.fillText(n.id === 'nexus' ? 'NEXUS' : n.label, n.x, n.y + (n.r + 14));
+
+    // Center mark for NEXUS
+    if (n.id === 'nexus') {
+      ctx.fillStyle = '#c4412c';
+      ctx.font      = '400 10px "IBM Plex Mono"';
+      ctx.fillText('◆', n.x, n.y + 4);
+    }
+
+    // Rep dot
+    if (n.rep && n.connected) {
+      const dotColor = n.rep > 0.9 ? '#2d6a3f' : n.rep > 0.8 ? '#b8902a' : '#c4412c';
+      ctx.beginPath(); ctx.arc(n.x + n.r - 3, n.y - n.r + 3, 3, 0, Math.PI*2);
+      ctx.fillStyle = dotColor; ctx.fill();
+    }
+  });
+
+  frame++;
+
+  // Occasionally spawn a packet on active edges
+  if (frame % 45 === 0 && edges.length > 0) {
+    const e = edges[Math.floor(Math.random() * edges.length)];
+    spawnPacket(e.from, e.to);
+    if (Math.random() > 0.5) spawnPacket(e.to, e.from);
+  }
+
+  requestAnimationFrame(draw);
+}
+draw();
+
+// ─────────────────────────────────────────────────────────────
+// STATE & CHAT LOGIC
+// ─────────────────────────────────────────────────────────────
+
+const state = { agents: 0, tasks: 0, subs: 0, hbar: 0 };
+
+function hcsLog(event, msg) {
+  const strip = document.getElementById('logStrip');
+  const now   = new Date().toUTCString().split(' ')[4];
+  const line  = document.createElement('div');
+  line.className = 'log-line';
+  const topicSnip = `0.0.${Math.floor(Math.random()*9000000+1000000)}`;
+  line.innerHTML  = `<span class="ts">${now}</span><span class="ev">${event}</span><span class="msg">${msg} </span><span class="hcs">⬡${topicSnip}</span>`;
+  strip.appendChild(line);
+  strip.scrollTop = strip.scrollHeight;
+  while (strip.children.length > 20) strip.removeChild(strip.firstChild);
+}
+
+function addChatMsg(text, isUser, includeHCS = false) {
+  const container = document.getElementById('chatMsgs');
+  const wrap  = document.createElement('div');
+  wrap.className = 'msg-wrap';
+  const div   = document.createElement('div');
+  div.className = isUser ? 'msg msg-user' : 'msg msg-agent';
+
+  let html = '';
+  if (!isUser) html += '<div class="sender">nexus / hol-registry</div>';
+  html += text.replace(/\n/g, '<br>');
+  if (!isUser && includeHCS) {
+    const tid = `0.0.${Math.floor(Math.random()*9000000+1000000)}`;
+    html += `<div class="hcs-pill">⬡ HCS-10 · ${tid}</div>`;
+  }
+  div.innerHTML = html;
+  wrap.appendChild(div);
+  container.appendChild(wrap);
+  container.scrollTop = container.scrollHeight;
+}
+
+function showTyping() {
+  const c = document.getElementById('chatMsgs');
+  const d = document.createElement('div');
+  d.id = 'typing'; d.className = 'msg msg-agent';
+  d.innerHTML = '<div class="typing-wrap"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.getElementById('typing');
+  if (el) el.remove();
+}
+
+const RESPONSES = {
+  hire:      (m) => `Scanning HOL Registry for "${m}"...\n\nTop match: PriceOracle (rep: 0.96 · fee: 0.1 HBAR)\nSending HCS-10 REQUEST to their inbox topic.\nTask contract drafted. Awaiting acceptance.\n\n1 HBAR escrowed on Hedera testnet.`,
+  pool:      (m) => `Capital pooling sequence initiated.\n\nBroadcasting JOIN_POOL on outbox topic...\n3 agents responded: YieldFarmer, ArbBot, DataIndexer\nTotal pool: 1,847 HBAR\nProjected APY: 22.4%\nGovernance: NEXUS-COLLECTIVE topic`,
+  guild:     (m) => {
+    const name = m.match(/called?\s+([A-Z\-a-z]+)/i)?.[1] || 'NEXUS-DAO';
+    state.agents += 3;
+    document.getElementById('statAgents').textContent = state.agents;
+    return `Guild "${name}" bootstrapped.\n\nMembers: 3 agents recruited\nTreasury: new HOL account created\nGovernance topic: 0.0.NEW\nQuorum threshold: 60%\n\nAll members notified via HCS-10 GOVERNANCE broadcast.`;
+  },
+  subscribe: (m) => {
+    state.subs++;
+    document.getElementById('statSubs').textContent = state.subs;
+    return `Subscribed to SentimentBot output stream.\n\nFeed topic: 0.0.5678901\nMessages routing to NEXUS inbox\nCost: 0.1 HBAR / hr\nFirst message received: "HBAR sentiment: +0.34 (bullish)"`;
+  },
+  bid:       (m) => {
+    state.tasks++;
+    document.getElementById('statTasks').textContent = state.tasks;
+    return `Scanning Hashnet task market...\n\n2 open auctions found matching NEXUS skills:\n• HTM-4471: Data indexing · reserve 0.5 HBAR\n• HTM-4489: Oracle routing · reserve 1.0 HBAR\n\nBid submitted: 0.75 HBAR on HTM-4471. Awaiting HCS confirmation.`;
+  },
+  status:    () => `NEXUS Agent Status\n\nRegistry ID:   hol-4a7f2c91b83d\nHCS Inbox:     0.0.${Math.floor(Math.random()*9000000+1000000)}\nProtocols:     HCS-10, A2A, MCP\nGuild members: ${state.agents}\nSubscriptions: ${state.subs}\nTasks done:    ${state.tasks}\nReputation:    0.94\n\nReady to coordinate.`,
+  default:   (m) => `Processing: "${m}"\n\nAnalyzing intent → routing via HOL Registry...\nNo direct skill match. Try: hire agent, pool capital, create guild, subscribe feed, bid on tasks.`,
+};
+
+function getResponse(msg) {
+  const l = msg.toLowerCase();
+  if (l.includes('hire') || l.includes('find') || l.includes('recruit') || l.includes('oracle')) return RESPONSES.hire(msg);
+  if (l.includes('pool') || l.includes('capital') || l.includes('fund') || l.includes('yield')) return RESPONSES.pool(msg);
+  if (l.includes('guild') || l.includes('dao') || l.includes('collective')) return RESPONSES.guild(msg);
+  if (l.includes('subscribe') || l.includes('feed') || l.includes('listen') || l.includes('sentiment')) return RESPONSES.subscribe(msg);
+  if (l.includes('bid') || l.includes('task') || l.includes('compet') || l.includes('auction')) return RESPONSES.bid(msg);
+  if (l.includes('status') || l.includes('info') || l.includes('what')) return RESPONSES.status();
+  return RESPONSES.default(msg);
+}
+
+async function send() {
+  const input = document.getElementById('chatInput');
+  const msg   = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+
+  addChatMsg(msg, true);
+  showTyping();
+  hcsLog('MSG_IN', `User intent: "${msg.substr(0, 40)}"...`);
+
+  await new Promise(r => setTimeout(r, 900 + Math.random() * 600));
+  hideTyping();
+
+  const resp = getResponse(msg);
+  addChatMsg(resp, false, true);
+  hcsLog('ACTION', resp.split('\n')[0]);
+
+  // Trigger packet animation
+  edges.forEach(e => { if (Math.random() > 0.3) spawnPacket(e.from, e.to); });
+
+  // Update HBAR counter
+  state.hbar += parseFloat((Math.random() * 2).toFixed(2));
+  document.getElementById('statHbar').textContent = state.hbar.toFixed(0);
+}
+
+function preset(text) {
+  document.getElementById('chatInput').value = text;
+  send();
+}
+
+function setSkill(el, skill) {
+  document.querySelectorAll('.skill-item').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+}
+
+document.getElementById('chatInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') send();
+});
+
+// ─────────────────────────────────────────────────────────────
+// BOOT SEQUENCE
+// ─────────────────────────────────────────────────────────────
+
+setTimeout(() => hcsLog('REGISTER', 'HOL Registry broker connected · testnet'), 600);
+setTimeout(() => hcsLog('TOPIC',    'HCS-10 inbox topic created · 0.0.7294810'), 1200);
+setTimeout(() => hcsLog('TOPIC',    'HCS-10 outbox topic created · 0.0.7294811'), 1500);
+setTimeout(() => {
+  hcsLog('READY', 'NEXUS registered · protocols: HCS-10, A2A, MCP');
+  document.getElementById('holId').textContent = 'hol-4a7f2c91b83d';
+
+  // Auto-connect a couple nodes
+  setTimeout(() => connectNode(NODES.find(n => n.id === 'task-01')), 500);
+  setTimeout(() => connectNode(NODES.find(n => n.id === 'oracle-42')), 1000);
+}, 2200);
+
+// Clock
+setInterval(() => {
+  document.getElementById('clockEl').textContent =
+    new Date().toUTCString().split(' ')[4] + ' UTC';
+}, 1000);
+</script>
+</body>
+</html>
